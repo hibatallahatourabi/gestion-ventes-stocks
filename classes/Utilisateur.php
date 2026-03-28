@@ -44,7 +44,12 @@ $requeteprep->bindValue(1,$email,PDO::PARAM_STR);
 $requeteprep->execute();
  $ligne = $requeteprep->fetch();
 
-            if ($ligne && password_verify($mdp, $ligne['motDePasse'])) {
+            // if ($ligne && password_verify($mdp, $ligne['motDePasse'])) {
+            //     return $ligne; 
+            // } else {
+            //     return false;
+            // }
+            if ($ligne && $mdp === $ligne['motDePasse']) {
                 return $ligne; 
             } else {
                 return false;

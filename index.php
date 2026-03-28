@@ -1,60 +1,48 @@
 <?php
+/**
+ * index.php — Point d'entrée de l'application
+ * Gère la connexion et la redirection selon le rôle
+ */
+
 session_start();
 require_once 'classes/Utilisateur.php';
 
-// si l'utilisateur est deja connecte, rediriger vers son dashboard
-if (isset($_SESSION['utilisateur'])) {
-    $role = $_SESSION['utilisateur']['role'];
-    header("Location: pages/" . $role . "/dashboard.php");
+// ── Déconnexion ──────────────────────────────────────────────
+if (isset($_GET['action']) && $_GET['action'] === 'logout') {
+    session_destroy();
+    header('Location: index.php');
     exit();
 }
 
-// traitement du formulaire de connexion
-$erreur = "";
+// ── Déjà connecté → redirection ──────────────────────────────
+if (isset($_SESSION['utilisateur'])) {
+    $role = $_SESSION['utilisateur']['role'];
+    header('Location: pages/' . $role . '/dashboard.php');
+    exit();
+}
+
+// ── Traitement du formulaire de connexion ────────────────────
+$erreur = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = $_POST['email'] ?? '';
+    $email = trim($_POST['email'] ?? '');
     $mdp   = $_POST['mdp']   ?? '';
 
-    $utilisateur = Utilisateur::seConnecter($email, $mdp);
-
-    if ($utilisateur) {
-        // stocker les infos dans la session
-        $_SESSION['utilisateur'] = $utilisateur;
-
-        // rediriger selon le role
-        $role = $utilisateur['role'];
-        header("Location: pages/" . $role . "/dashboard.php");
-        exit();
+    if (empty($email) || empty($mdp)) {
+        $erreur = 'Veuillez remplir tous les champs.';
     } else {
-        $erreur = "Email ou mot de passe incorrect.";
+        $utilisateur = Utilisateur::seConnecter($email, $mdp);
+
+        if ($utilisateur) {
+            $_SESSION['utilisateur'] = $utilisateur;
+            $role = $utilisateur['role'];
+            header('Location: pages/' . $role . '/dashboard.php');
+            exit();
+        } else {
+            $erreur = 'Email ou mot de passe incorrect.';
+        }
     }
 }
-?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Connexion - Gestion Ventes & Stocks</title>
-</head>
-<body>
 
-    <h2>Connexion</h2>
-
-    <?php if ($erreur): ?>
-        <p style="color:red;"><?= $erreur ?></p>
-    <?php endif; ?>
-
-    <form method="POST" action="">
-        <label>Email :</label>
-        <input type="email" name="email" required>
-        <br>
-        <label>Mot de passe :</label>
-        <input type="password" name="mdp" required>
-        <br>
-        <button type="submit">Se connecter</button>
-    </form>
-
-</body>
-</html>
+// ── Affichage de la vue login ────────────────────────────────
+require_once 'views/auth/login.php';
